@@ -1,0 +1,8 @@
+# My neural network (src/tiny_nerf.py) — PREDICTION on the laptop (CPU only).
+# Training is done on Colab (notebooks/my_nerf_colab.ipynb), where PyTorch is preinstalled.
+#
+# On the laptop, install the CPU build (about 200 MB instead of several GB with CUDA):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#
+# Verified during development with torch 2.15.0 on Python 3.13 (CPython 3.14 wheels exist too).
+torch>=2.2

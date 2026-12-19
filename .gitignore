@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Data and generated outputs (large, reproducible from the scripts)
+data/
+outputs/
+*.ckpt
+*.db
+
+# Report figures ARE versioned (reports/figures/) – keep them small (JPEG/PNG).
+
+# Notebooks / IDE / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+
+# Local overrides
+configs/local.yaml

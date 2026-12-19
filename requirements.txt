@@ -1,0 +1,19 @@
+# Local environment (Kali Linux, CPU only).
+# Verified on Python 3.13 / x86_64 on 2026-12-13 with:
+#   numpy 2.5.3, opencv 5.0.0, PyYAML 6.0.3, pycolmap 4.2.1 (CPU wheel), open3d 0.20.0,
+#   streamlit 1.68.0, plotly 7.2.0, pandas 3.0.5, matplotlib 3.11.2, pytest 9.1.1
+# After installing, freeze exact versions for the report:  pip freeze > requirements.lock.txt
+#
+# Neural training (torch, nerfstudio) is NOT installed locally: it runs on Colab
+# (notebooks/training.ipynb).
+
+numpy>=1.26
+opencv-python>=4.10      # opencv-python-headless on servers
+PyYAML>=6.0
+pycolmap>=3.12           # SfM on CPU; dense MVS needs a CUDA build (pycolmap-cuda12)
+open3d>=0.19             # point clouds, Poisson meshing, mesh diagnostics
+streamlit>=1.50          # web application
+plotly>=5.20             # interactive 3D viewer in the app
+pandas>=2.0
+matplotlib>=3.8          # experiment plots
+pytest>=8.0
