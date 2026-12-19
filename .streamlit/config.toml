@@ -6,7 +6,10 @@ maxUploadSize = 500
 
 [theme]
 base = "light"
-primaryColor = "#1f4e79"
+primaryColor = "#B42A1F"
+backgroundColor = "#F6F4EF"
+secondaryBackgroundColor = "#EDE9E1"
+textColor = "#1D1F1A"
 font = "sans serif"
 
 [client]

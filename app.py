@@ -27,14 +27,9 @@ logging.basicConfig(filename=OUT / "app.log", level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("app")
 
-st.set_page_config(page_title="3D reconstruction from multiple views", layout="wide")
-st.markdown("""
-<style>
-  .block-container {padding-top: 2rem; max-width: 1200px;}
-  h1, h2, h3 {font-weight: 600; letter-spacing: -0.01em;}
-  [data-testid="stMetricValue"] {font-size: 1.5rem;}
-  .small {color: #666; font-size: 0.9rem;}
-</style>""", unsafe_allow_html=True)
+st.set_page_config(page_title="Recon3D · Reconstruction 3D", page_icon="🧊", layout="wide")
+from ui_theme import apply_theme, sidebar_brand  # noqa: E402
+apply_theme()
 
 PAGES = ["Démo en direct", "Une image → 3D", "Mon réseau de neurones", "Overview", "New reconstruction", "Jobs", "Results", "Neural rendering (Colab)",
          "Experiments"]
@@ -359,8 +354,23 @@ def page_experiments() -> None:
     st.download_button("Download CSV", csv_path.read_bytes(), file_name="experiments.csv")
 
 
-page = st.sidebar.radio("Navigation", PAGES)
-st.sidebar.caption(f"Project root: {PROJECT_ROOT}")
+LABELS = {
+    "Démo en direct": ":material/videocam: Démo en direct",
+    "Une image → 3D": ":material/photo_camera: Une image → 3D",
+    "Mon réseau de neurones": ":material/neurology: Mon réseau de neurones",
+    "Overview": ":material/dashboard: Vue d'ensemble",
+    "New reconstruction": ":material/add_box: Nouvelle reconstruction",
+    "Jobs": ":material/pending_actions: Calculs",
+    "Results": ":material/view_in_ar: Résultats",
+    "Neural rendering (Colab)": ":material/cloud: Rendu neuronal (Colab)",
+    "Experiments": ":material/monitoring: Expériences",
+}
+sidebar_brand()
+page = st.sidebar.radio("Navigation", PAGES, format_func=lambda p: LABELS.get(p, p))
+st.sidebar.markdown("<div style='height:18px'></div>", unsafe_allow_html=True)
+st.sidebar.caption("COLMAP · Open3D · TripoSR · Streamlit")
+
+
 def page_live() -> None:
     import live_demo
     live_demo.page()

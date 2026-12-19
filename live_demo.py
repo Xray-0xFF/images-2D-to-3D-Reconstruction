@@ -279,10 +279,11 @@ def history() -> None:
 # Page
 # --------------------------------------------------------------------------- #
 def page() -> None:
-    st.title("Démo en direct : reconstruction 3D d'un objet")
-    st.write("Filmez un objet en tournant autour, envoyez la vidéo, et observez la "
-             "reconstruction : extraction des images, points SIFT, appariement, positions des "
-             "caméras et nuage de points 3D. Tout est calculé maintenant, sur cet ordinateur.")
+    from ui_theme import hero
+    hero("Démo en direct · plusieurs vues", "Reconstruction 3D d'un objet",
+         "Filmez l'objet en tournant autour (10 à 15 s) ou envoyez des photos. COLMAP retrouve "
+         "la position des caméras et mesure la forme 3D, calculée maintenant sur cet ordinateur.",
+         ["COLMAP", "SIFT + RANSAC", "Open3D", "CPU"])
     port = st.get_option("server.port") or 8501
     ips = lan_addresses()
     if ips:

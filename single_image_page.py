@@ -179,12 +179,11 @@ def _tab_results() -> None:
 
 
 def page() -> None:
-    st.title("Une image → 3D")
-    st.write("On donne **une seule photo** d'un objet. Le réseau **TripoSR** "
-             "(Stability AI et Tripo AI, 2024, licence MIT), **déjà entraîné** sur un très "
-             "grand nombre d'objets 3D, **devine** sa forme complète, y compris la face cachée.")
-    st.info("À la différence de COLMAP (plusieurs photos → mesure par triangulation), "
-            "le résultat ici est une **estimation** : le réseau complète ce qu'il ne voit pas.")
+    from ui_theme import hero
+    hero("Une seule photo", "Une image → modèle 3D",
+         "Prenez une photo avec le téléphone : le réseau pré-entraîné TripoSR devine la forme "
+         "complète de l'objet, y compris la face cachée. Résultat estimé, pas mesuré.",
+         ["TripoSR · MIT", "≈ 30 s sur CPU", "Pré-entraîné"])
     t1, t2, t3 = st.tabs(["Calculer", "Importer depuis Colab", "Résultats"])
     with t1:
         _tab_compute()
