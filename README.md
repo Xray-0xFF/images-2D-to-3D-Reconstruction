@@ -135,6 +135,13 @@ If SfM fails or registers less than ~70 % of the images, see the table at the en
 
 If Colab fails entirely, the project is still complete without it. You have SfM, the mesh, geometric evaluation, the experiments and the app. Report the attempt and the error honestly in the "Limites" section.
 
+## Une image → 3D (TripoSR, modèle pré-entraîné)
+
+Nouvelle page de l'application : on donne **une seule photo**, le modèle pré-entraîné
+TripoSR (Stability AI et Tripo AI, licence MIT) estime la forme 3D complète.
+Calcul sur Colab (`notebooks/triposr_colab.ipynb`) ou sur le PC après
+`bash scripts/install_triposr.sh`. Guide complet : `reports/une_image_3d.md`.
+
 ## Project layout
 
 ```

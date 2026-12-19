@@ -1,0 +1,14 @@
+# Une image -> 3D (TripoSR, modèle pré-entraîné). PyTorch s'installe à part
+# (version CPU sur le PC : voir scripts/install_triposr.sh).
+# Testé avec transformers 5.27, trimesh 4.10, scikit-image 0.26, rembg 2.0.
+transformers
+omegaconf
+einops
+trimesh
+scikit-image
+huggingface-hub
+rembg
+onnxruntime
+imageio[ffmpeg]
+Pillow
+plotly

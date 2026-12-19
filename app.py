@@ -36,7 +36,7 @@ st.markdown("""
   .small {color: #666; font-size: 0.9rem;}
 </style>""", unsafe_allow_html=True)
 
-PAGES = ["Démo en direct", "Mon réseau de neurones", "Overview", "New reconstruction", "Jobs", "Results", "Neural rendering (Colab)",
+PAGES = ["Démo en direct", "Une image → 3D", "Mon réseau de neurones", "Overview", "New reconstruction", "Jobs", "Results", "Neural rendering (Colab)",
          "Experiments"]
 
 
@@ -366,11 +366,16 @@ def page_live() -> None:
     live_demo.page()
 
 
+def page_single_image() -> None:
+    import single_image_page
+    single_image_page.page()
+
+
 def page_my_nerf() -> None:
     import nerf_page
     nerf_page.page()
 
 
-{"Démo en direct": page_live, "Mon réseau de neurones": page_my_nerf, "Overview": page_overview, "New reconstruction": page_new, "Jobs": page_jobs,
+{"Démo en direct": page_live, "Une image → 3D": page_single_image, "Mon réseau de neurones": page_my_nerf, "Overview": page_overview, "New reconstruction": page_new, "Jobs": page_jobs,
  "Results": page_results, "Neural rendering (Colab)": page_nerf,
  "Experiments": page_experiments}[page]()

@@ -10,7 +10,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
-PAGES = ["Démo en direct", "Mon réseau de neurones", "Overview", "New reconstruction", "Jobs", "Results", "Neural rendering (Colab)",
+PAGES = ["Démo en direct", "Une image → 3D", "Mon réseau de neurones", "Overview", "New reconstruction", "Jobs", "Results", "Neural rendering (Colab)",
          "Experiments"]
 
 
