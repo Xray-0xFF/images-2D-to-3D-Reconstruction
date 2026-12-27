@@ -78,7 +78,7 @@ def plotly_figure(cloud: Path | None = None, cameras_json: Path | None = None,
                       if cols is not None else "steelblue")
             fig.add_trace(go.Scatter3d(x=pts[:, 0], y=pts[:, 1], z=pts[:, 2], mode="markers",
                                        marker=dict(size=point_size, color=colour),
-                                       name=f"points ({len(pts)})", hoverinfo="skip"))
+                                       name=f"points 3D ({len(pts)})", hoverinfo="skip"))
     if mesh is not None and Path(mesh).is_file():
         m = read_mesh(Path(mesh))
         v, f = np.asarray(m.vertices), np.asarray(m.triangles)
@@ -87,18 +87,19 @@ def plotly_figure(cloud: Path | None = None, cameras_json: Path | None = None,
             vc = np.asarray(m.vertex_colors)
             kw = dict(vertexcolor=vc) if len(vc) == len(v) else dict(color="lightgray")
             fig.add_trace(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1],
-                                    k=f[:, 2], name="mesh", flatshading=True,
+                                    k=f[:, 2], name="maillage", flatshading=True,
                                     lighting=dict(ambient=0.5, diffuse=0.7), **kw))
     if cameras_json is not None and Path(cameras_json).is_file():
         cams = json.loads(Path(cameras_json).read_text())["cameras"]
         xs, ys, zs = camera_frustums(cams, size=0.03 * extent)
-        fig.add_trace(go.Scatter3d(x=xs, y=ys, z=zs, mode="lines", line=dict(color="crimson", width=2),
-                                   name=f"cameras ({len(cams)})", hoverinfo="skip"))
+        fig.add_trace(go.Scatter3d(x=xs, y=ys, z=zs, mode="lines", line=dict(color="#B42A1F", width=2),
+                                   name=f"caméras ({len(cams)})", hoverinfo="skip"))
     fig.update_layout(title=title, margin=dict(l=0, r=0, t=30 if title else 0, b=0), height=600,
                       scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
                                  zaxis_visible=False,
                                  camera=dict(eye=dict(x=0.9, y=0.9, z=0.6))),
-                      legend=dict(orientation="h", y=0.02))
+                      legend=dict(orientation="h", y=0.02),
+                      paper_bgcolor="rgba(0,0,0,0)", font=dict(family="DM Sans, sans-serif", color="#1D1F1A"))
     return fig
 
 

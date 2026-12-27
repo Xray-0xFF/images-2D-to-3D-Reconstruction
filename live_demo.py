@@ -20,7 +20,7 @@ from pathlib import Path
 import streamlit as st
 
 from src.config import load_config, resolve_path
-from src.reconstruction import (IMAGE_STAGES, STAGE_LABELS_FR, VIDEO_STAGES, jobs_root,
+from src.reconstruction import (IMAGE_STAGES, STAGE_LABELS_FR, jobs_root,
                                 list_jobs, process_alive, start_background_job)
 from src.video import VIDEO_EXTENSIONS
 
@@ -67,7 +67,10 @@ def read_status(job_id: str) -> dict:
 def fmt_s(seconds: float | None) -> str:
     if seconds is None:
         return "–"
-    return f"{seconds:.1f} s" if seconds < 60 else f"{int(seconds // 60)} min {seconds % 60:04.1f} s"
+    from ui_theme import fr_num
+    if seconds < 60:
+        return f"{fr_num(seconds)} s"
+    return f"{int(seconds // 60)} min {int(seconds % 60):02d} s"
 
 
 def evenly_spaced(files: list, k: int) -> list:
@@ -92,23 +95,10 @@ def save_upload(files: list, kind: str, name: str) -> Path:
 # Panneau de suivi en direct
 # --------------------------------------------------------------------------- #
 def stage_table(st_: dict) -> None:
-    stages = st_.get("stages") or (VIDEO_STAGES if st_.get("settings", {}).get("input_type")
-                                   == "video" else IMAGE_STAGES)
-    done = st_.get("stages_done", [])
-    timings = st_.get("timings_s", {})
-    current = st_.get("stage")
-    failed = st_.get("state") == "failed"
-    for s in stages:
-        label = STAGE_LABELS_FR.get(s, s)
-        if s in done:
-            st.markdown(f"✅ **{label}** — {fmt_s(timings.get(s))}")
-        elif s == current and failed:
-            st.markdown(f"❌ **{label}** — échec")
-        elif s == current and st_.get("state") == "running":
-            el = time.time() - st_.get("stage_started", time.time())
-            st.markdown(f"⏳ **{label}** — en cours ({fmt_s(el)})")
-        else:
-            st.markdown(f"⬜ {label}")
+    """Liste des étapes : forme + icône + texte + durée, et « Étape n sur N »."""
+    from app_pages import stage_rows
+    from ui_theme import stage_list
+    stage_list(stage_rows(st_))
 
 
 def intermediate_outputs(job_dir: Path, st_: dict) -> None:
@@ -150,14 +140,18 @@ def live_panel(job_id: str) -> None:
     if state in ("done", "failed"):
         st.rerun()                         # rechargement complet : affichage des résultats
     elapsed = time.time() - s.get("started_ts", time.time())
-    st.subheader(f"Calcul en cours… {fmt_s(elapsed)}")
-    left, right = st.columns([2, 3])
+    stages = s.get("stages") or IMAGE_STAGES
+    n_done = len(s.get("stages_done", []))
+    st.progress(min(n_done / max(len(stages), 1), 1.0),
+                text=f"Calcul en cours sur ce PC · {fmt_s(elapsed)} écoulées")
+    left, right = st.columns([2, 3], gap="large")
     with left:
         stage_table(s)
         log = job_dir / "log.txt"
         if log.is_file():
             lines = [ln for ln in log.read_text(errors="replace").splitlines()
                      if "Traceback" not in ln][-8:]
+            st.caption("Journal")
             st.code("\n".join(lines), language=None)
     with right:
         intermediate_outputs(job_dir, s)
@@ -180,9 +174,10 @@ def show_results(job_id: str, key: str = "r") -> None:
             err = "Moins de 3 images utilisables après le contrôle qualité."
         elif "Need at least 3 images" in err:
             err = "Il faut au moins 3 images."
-        st.error(f"Échec : {err}")
+        st.error(f"Échec : {err}", icon=":material/error:")
         st.markdown("**Causes probables :** trop peu de recouvrement entre les vues, objet "
-                    "sans texture ou brillant, vidéo trop courte ou trop floue. "
+                    "sans texture ou brillant, vidéo trop courte ou trop floue, ou images de "
+                    "masques (silhouettes) au lieu des photos en couleur. "
                     "C'est aussi un résultat : il montre les limites de la méthode.")
         stage_table(s)
         with st.expander("Journal complet"):
@@ -191,25 +186,28 @@ def show_results(job_id: str, key: str = "r") -> None:
         return
 
     sfm, pre = r.get("sfm", {}), r.get("preprocess", {})
-    st.success(f"Reconstruction terminée en {fmt_s(r.get('total_time_s'))}")
+    st.success(f"Reconstruction terminée en {fmt_s(r.get('total_time_s'))}",
+               icon=":material/check_circle:")
     c = st.columns(5)
     c[0].metric("Images utilisées", pre.get("n_accepted", "–"))
     c[1].metric("Caméras retrouvées",
                 f"{sfm.get('n_registered', '–')}/{pre.get('n_accepted', '–')}")
     c[2].metric("Points 3D", f"{sfm.get('n_points3D', 0):,}".replace(",", " "))
-    c[3].metric("Erreur de reprojection", f"{sfm.get('mean_reprojection_error_px', 0):.2f} px")
+    from ui_theme import fr_num, fr_warning
+    c[3].metric("Erreur de reprojection", f"{fr_num(sfm.get('mean_reprojection_error_px', 0), 2)} px")
     c[4].metric("Temps total", fmt_s(r.get("total_time_s")))
     for w in pre.get("warnings", []):
-        st.warning(w)
+        st.warning(fr_warning(w), icon=":material/warning:")
 
     t3d, tsteps, tdl = st.tabs(["Résultat 3D", "Étapes et temps", "Téléchargements"])
     with t3d:
-        what = st.radio("Afficher", ["Nuage de points + caméras", "Maillage"], horizontal=True,
-                        key=f"{key}_what")
+        what = st.segmented_control("Afficher", ["Nuage de points + caméras", "Maillage"],
+                                    default="Nuage de points + caméras",
+                                    key=f"{key}_what", required=True)
         if what.startswith("Nuage"):
             viewer(job_dir / "colmap" / "sparse_points.ply", job_dir / "colmap" / "cameras.json",
                    key=f"{key}_cloud")
-            st.caption("Points rouges = positions des caméras retrouvées (une par image). "
+            st.caption("Fig. — chaque pyramide rouge est une caméra retrouvée (une par image). "
                        "Faites tourner la vue avec la souris ou le doigt.")
         else:
             m = r.get("mesh", {})
@@ -218,7 +216,8 @@ def show_results(job_id: str, key: str = "r") -> None:
                 st.caption(f"{m['mesh'].get('triangles', 0)} triangles, construit à partir du "
                            "nuage épars : forme globale seulement, trous possibles.")
             else:
-                st.info(f"Pas de maillage : {m.get('error', 'non généré')}")
+                st.info(f"Pas de maillage : {m.get('error', 'non généré')}",
+                        icon=":material/info:")
     with tsteps:
         timings = s.get("timings_s", {})
         if timings:
@@ -236,16 +235,20 @@ def show_results(job_id: str, key: str = "r") -> None:
                            f"{fmt_s(sub.get('features'))}, appariement {fmt_s(sub.get('matching'))}, "
                            f"reconstruction incrémentale {fmt_s(sub.get('mapping'))}.")
         intermediate_outputs(job_dir, s)
-        st.caption(f"Réglages : {s.get('settings', {})}")
+        with st.expander("Réglages utilisés"):
+            st.json(s.get("settings", {}))
     with tdl:
         c = st.columns(3)
         with c[0]:
+            st.caption("Structure-from-Motion")
             download("Nuage de points (PLY)", job_dir / "colmap" / "sparse_points.ply", f"{key}d1")
             download("Poses des caméras (JSON)", job_dir / "colmap" / "cameras.json", f"{key}d2")
         with c[1]:
+            st.caption("Maillage")
             download("Maillage (GLB)", job_dir / "mesh" / "mesh.glb", f"{key}d3")
             download("Maillage (PLY)", job_dir / "mesh" / "mesh.ply", f"{key}d4")
         with c[2]:
+            st.caption("Archive")
             download("Données pour Colab (zip)", r.get("colab_zip"), f"{key}d5")
 
 
@@ -253,14 +256,16 @@ def history() -> None:
     runs = [j for j in list_jobs() if "live_" in str(j.get("input_dir", ""))]
     if not runs:
         return
-    st.divider()
+    from ui_theme import state_label
     st.subheader("Essais de la séance")
     rows = []
     for j in runs:
         r = j.get("results", {})
         rows.append({"Heure": f"{j['job_id'][9:11]}:{j['job_id'][11:13]}",
-                     "Objet": j.get("name"), "Entrée": j.get("settings", {}).get("input_type"),
-                     "État": j.get("state"),
+                     "Objet": j.get("name"),
+                     "Entrée": {"video": "vidéo", "images": "photos"}.get(
+                         j.get("settings", {}).get("input_type"), "–"),
+                     "État": state_label(j.get("state")),
                      "Images": r.get("preprocess", {}).get("n_accepted"),
                      "Caméras": r.get("sfm", {}).get("n_registered"),
                      "Points 3D": r.get("sfm", {}).get("n_points3D"),
@@ -279,16 +284,15 @@ def history() -> None:
 # Page
 # --------------------------------------------------------------------------- #
 def page() -> None:
-    from ui_theme import hero
-    hero("Démo en direct · plusieurs vues", "Reconstruction 3D d'un objet",
-         "Filmez l'objet en tournant autour (10 à 15 s) ou envoyez des photos. COLMAP retrouve "
-         "la position des caméras et mesure la forme 3D, calculée maintenant sur cet ordinateur.",
-         ["COLMAP", "SIFT + RANSAC", "Open3D", "CPU"])
+    from ui_theme import page_header, phone_panel, step
+    page_header("Démonstration · plusieurs vues", "Reconstruction 3D *d'un objet, en direct*",
+                "Filmez l'objet en tournant autour, ou envoyez des photos. COLMAP retrouve la "
+                "position de chaque caméra et mesure la forme 3D, ici, sur ce PC.",
+                [("Entrée", "vidéo 10–15 s ou ≥ 15 photos"), ("Méthode", "SIFT · RANSAC · COLMAP"),
+                 ("Calcul", "ce PC, sans GPU"), ("Durée", "≈ 1 à 2 min")])
     port = st.get_option("server.port") or 8501
-    ips = lan_addresses()
-    if ips:
-        st.info("📱 Depuis un téléphone sur le même réseau Wi-Fi : "
-                + " ou ".join(f"**http://{ip}:{port}**" for ip in ips))
+    phone_panel([f"http://{ip}:{port}" for ip in lan_addresses()],
+                "Scannez le code, puis filmez l'objet avec le téléphone : la vidéo arrive ici.")
 
     ss = st.session_state
     ss.setdefault("live_run", 0)
@@ -300,15 +304,17 @@ def page() -> None:
             st.fragment(live_panel, run_every=1.0)(job)
         else:
             show_results(job)
-            if st.button("🔁 Nouvel essai avec une autre entrée", type="primary"):
+            if st.button("Nouvel essai avec une autre entrée", type="primary",
+                         icon=":material/restart_alt:"):
                 ss.pop("live_job", None)
                 ss["live_run"] += 1
                 st.rerun()
         history()
         return
 
-    st.subheader("1. Nouvelle entrée")
-    kind = st.radio("Type d'entrée", ["Vidéo (recommandé)", "Photos"], horizontal=True)
+    step(1, "Nouvelle entrée", "vidéo conseillée : plus rapide à capturer")
+    kind = st.segmented_control("Type d'entrée", ["Vidéo (recommandé)", "Photos"],
+                                default="Vidéo (recommandé)", required=True)
     if kind.startswith("Vidéo"):
         files = st.file_uploader("Vidéo de l'objet (10 à 30 s, en tournant autour)",
                                  type=[e.strip(".") for e in VIDEO_EXTENSIONS],
@@ -327,12 +333,13 @@ def page() -> None:
             for i, f in enumerate(files[:16]):
                 cols[i % 8].image(f, width="stretch")
             if len(files) < 15:
-                st.warning("Moins de 15 photos : la reconstruction risque d'échouer.")
+                st.warning("Moins de 15 photos : la reconstruction risque d'échouer.",
+                           icon=":material/warning:")
 
-    st.subheader("2. Réglages")
-    c1, c2, c3 = st.columns(3)
+    step(2, "Réglages", "le mode Rapide suffit pour la démo")
+    c1, c2, c3 = st.columns(3, gap="medium")
     name = c1.text_input("Nom de l'objet", value=f"objet_{datetime.now():%H%M}").strip() or "objet"
-    mode = c2.radio("Mode", list(MODES), help="Rapide : images de 1024 px ; pour une vidéo, "
+    mode = c2.segmented_control("Mode", list(MODES), default=list(MODES)[0], required=True, help="Rapide : images de 1024 px ; pour une vidéo, "
                     "chaque image n'est comparée qu'à ses voisines (ordre de la vidéo). "
                     "Qualité : 1600 px, toutes les paires d'images sont comparées.")
     if kind.startswith("Vidéo"):
@@ -347,10 +354,11 @@ def page() -> None:
                                     "augmente avec le carré du nombre de photos.")
         if files and len(files) > max_photos:
             st.info(f"{len(files)} photos envoyées : {max_photos} seront utilisées, réparties "
-                    "régulièrement (ordre des noms de fichiers).")
+                    "régulièrement (ordre des noms de fichiers).", icon=":material/info:")
 
-    st.subheader("3. Lancer")
-    if st.button("▶ Lancer la reconstruction", type="primary", disabled=not files):
+    step(3, "Lancer", "le suivi s'affiche étape par étape")
+    if st.button("Lancer la reconstruction", type="primary", disabled=not files,
+                 icon=":material/play_arrow:"):
         try:
             if max_photos:
                 files = evenly_spaced(files, max_photos)
@@ -364,5 +372,5 @@ def page() -> None:
             ss["live_job"] = job_dir.name
             st.rerun()
         except Exception as e:  # noqa: BLE001
-            st.error(f"Impossible de lancer le calcul : {e}")
+            st.error(f"Impossible de lancer le calcul : {e}", icon=":material/error:")
     history()

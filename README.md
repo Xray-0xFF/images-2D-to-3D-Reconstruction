@@ -146,7 +146,12 @@ Calcul sur Colab (`notebooks/triposr_colab.ipynb`) ou sur le PC après
 
 ```
 demo.sh                      start script for the live demo
-app.py                       Streamlit application
+app.py                       Streamlit entry point: page config, theme, grouped navigation
+app_pages.py                 laboratory pages + navigation table (NAV) + page links
+ui_theme.py                  design system: CSS layer and shared components (headers, stages, QR…)
+.streamlit/config.toml       theme tokens (colours, fonts, radii) read by Streamlit
+static/fonts/                DM Sans, Fraunces, JetBrains Mono (OFL), served locally: works offline
+docs/design_system.md        design decisions, tokens, components, references
 live_demo.py                 « Démo en direct » page (video/photos in, live stages, results)
 ui_common.py                 shared Streamlit helpers
 src/video.py                 sharp-frame extraction from an orbit video
@@ -171,7 +176,7 @@ notebooks/training.ipynb     Nerfacto training / evaluation / rendering / export
 scripts/check_env.py         environment report
 scripts/run_experiments.py   experiments → outputs/metrics/experiments.csv
 scripts/make_results_md.py   real results → reports/results.md
-tests/                       41 automated tests
+tests/                       automated tests (53 passing on 2026-12-27)
 docs/capture_guide.md        photography, dataset organisation, troubleshooting
 reports/rapport.md           academic report (French) with [À COMPLÉTER] markers
 reports/presentation.md      defense slides (Marp)

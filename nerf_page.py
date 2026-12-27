@@ -30,34 +30,39 @@ def to_uint8(img: np.ndarray) -> np.ndarray:
 
 
 def page() -> None:
-    st.title("Mon réseau de neurones : prédiction de vues nouvelles")
+    from ui_theme import empty_state, page_header
+    page_header("Réseaux · mon réseau de neurones", "Prédire des *vues nouvelles*",
+                "NeRF simplifié écrit dans src/tiny_nerf.py (PyTorch). Entraîné une fois sur GPU "
+                "avec notebooks/my_nerf_colab.ipynb ; ici, le modèle sauvegardé est seulement "
+                "interrogé sur le CPU, sans réentraînement.",
+                [("Entraînement", "Colab, GPU, une fois"), ("Prédiction", "ce PC, CPU"),
+                 ("Mesures", "PSNR, SSIM sur vues de test")])
     import importlib.util
     if importlib.util.find_spec("torch") is None:
-        st.error("PyTorch n'est pas installé sur cet ordinateur. Installez la version CPU :")
+        st.error("PyTorch n'est pas installé sur cet ordinateur. Installez la version CPU :",
+                 icon=":material/error:")
         st.code("pip install torch --index-url https://download.pytorch.org/whl/cpu")
         return
-    st.write("Réseau conçu et écrit dans `src/tiny_nerf.py` (NeRF simplifié, PyTorch). "
-             "**Entraînement** : une fois, sur GPU (Colab, `notebooks/my_nerf_colab.ipynb`). "
-             "**Prédiction** : ici, en direct, sur le CPU de cet ordinateur — le modèle "
-             "sauvegardé est chargé, aucun réentraînement.")
 
     MODELS.mkdir(parents=True, exist_ok=True)
     with st.expander("Ajouter un modèle entraîné (.pt)"):
         up = st.file_uploader("Fichier my_nerf_model.pt téléchargé depuis Colab", type=["pt"])
-        if up is not None and st.button("Enregistrer le modèle"):
+        if up is not None and st.button("Enregistrer le modèle", icon=":material/save:"):
             (MODELS / Path(up.name).name).write_bytes(up.getbuffer())
-            st.success(f"Modèle enregistré dans {MODELS}")
+            st.success(f"Modèle enregistré dans {MODELS}", icon=":material/check_circle:")
             st.rerun()
     models = sorted(MODELS.glob("*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
     if not models:
-        st.info("Aucun modèle dans outputs/models/. Entraînez-le sur Colab puis ajoutez le "
-                "fichier .pt ci-dessus (ou décompressez my_nerf_results.zip dans outputs/models/).")
+        empty_state("Aucun modèle entraîné sur ce PC",
+                    "Entraînez le réseau sur Colab, puis ajoutez le fichier .pt avec « Ajouter un "
+                    "modèle entraîné » ci-dessus (ou décompressez my_nerf_results.zip dans "
+                    "outputs/models/).")
         return
     path = st.selectbox("Modèle", models, format_func=lambda p: p.name)
     try:
         net = load_model(str(path), path.stat().st_mtime)
     except Exception as e:  # noqa: BLE001
-        st.error(f"Impossible de charger ce modèle : {e}")
+        st.error(f"Impossible de charger ce modèle : {e}", icon=":material/error:")
         return
     m = net.metrics
     c = st.columns(5)
