@@ -1,0 +1,46 @@
+# Default configuration. Copy to configs/local.yaml and pass --config to override.
+# All paths are relative to the project root unless absolute.
+
+paths:
+  input_images: data/input_images        # raw photos, one sub-folder per object
+  processed_images: data/processed_images
+  outputs: outputs
+  figures: reports/figures
+
+preprocessing:
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"]
+  min_side_px: 480            # reject images smaller than this on their shortest side
+  max_side_px: 1600           # resize so the longest side is at most this (0 = no resize)
+  jpeg_quality: 95
+  # Blur: variance of the Laplacian, measured on a copy resized to analysis_side_px
+  # so the threshold does not depend on the photo resolution.
+  analysis_side_px: 1000
+  # Blur score = exposure-normalised Laplacian variance (higher = sharper).
+  # Absolute threshold: only used when relative_blur_factor is 0 or --blur-threshold is given.
+  blur_threshold: 20.0
+  low_texture_std: 8.0        # grey-level std below this => "low_texture" warning
+  reject_blurry: true         # exclude blurry images from the processed dataset
+  # Video frames: keep the sharpest frame of every N consecutive frames (0 = off).
+  # In this mode the absolute blur_threshold is replaced by min_blur_score.
+  sharpest_per_window: 0
+  min_blur_score: 0.0
+  # Default: an image is "blurry" if its score is below this fraction of the median
+  # score of the same set (works for any camera, nothing to tune). 0 = absolute mode.
+  relative_blur_factor: 0.6
+  # Exposure: mean grey level and fraction of clipped pixels
+  dark_mean_threshold: 40
+  bright_mean_threshold: 220
+  clipped_fraction_threshold: 0.10
+  reject_badly_exposed: false # exposure problems are reported, not removed, by default
+  min_images: 8               # below this, SfM is very unlikely to succeed
+  background_removal:
+    enabled: false            # optional; GrabCut masks for COLMAP (experimental)
+    rect_margin: 0.10         # object assumed inside the central rectangle
+    iterations: 5
+
+live:                         # "Démo en direct" page
+  n_frames: 30                # frames extracted from a video
+  fast_max_image_size: 1024   # Rapide: sequential matching (video order), 1024 px
+  fast_max_features: 4096     # Rapide: SIFT features per image (matching cost ~ n^2)
+  max_photos: 40              # photo uploads: keep at most this many (evenly spaced)
+  quality_max_image_size: 1600  # Qualité: exhaustive matching, 1600 px
